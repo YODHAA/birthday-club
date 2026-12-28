@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ff5c77"/>
+      <stop offset="55%" stop-color="#ff8a4c"/>
+      <stop offset="100%" stop-color="#fbbf24"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <!-- Confetti dots -->
+  <circle cx="110" cy="110" r="14" fill="#fff" opacity="0.85"/>
+  <circle cx="408" cy="126" r="16" fill="#fef08a" opacity="0.9"/>
+  <circle cx="96" cy="230" r="10" fill="#fde68a" opacity="0.8"/>
+  <circle cx="420" cy="240" r="12" fill="#fff" opacity="0.8"/>
+  <!-- Cake base -->
+  <rect x="128" y="252" width="256" height="148" rx="28" fill="#ffffff"/>
+  <!-- Frosting wave -->
+  <path d="M128 282 Q160 315 192 282 T256 282 T320 282 T384 282 L384 252 Q384 232 364 232 L148 232 Q128 232 128 252 Z" fill="#ffe4e6"/>
+  <!-- Candles -->
+  <rect x="194" y="156" width="24" height="76" rx="10" fill="#6366f1"/>
+  <rect x="244" y="140" width="24" height="92" rx="10" fill="#ec4899"/>
+  <rect x="294" y="156" width="24" height="76" rx="10" fill="#10b981"/>
+  <!-- Flames -->
+  <path d="M206 116 C192 134 196 150 206 150 C216 150 220 134 206 116 Z" fill="#fef08a"/>
+  <path d="M256 96 C240 116 244 134 256 134 C268 134 272 116 256 96 Z" fill="#fef08a"/>
+  <path d="M306 116 C292 134 296 150 306 150 C316 150 320 134 306 116 Z" fill="#fef08a"/>
+</svg>

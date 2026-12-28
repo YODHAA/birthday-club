@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#ff5c77" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="BirthdayClub" />
+  <title>Birthday Club</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <link rel="apple-touch-icon" href="/icon.svg" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- Interactive Festive Background Canvas -->
+  <canvas id="bg-canvas" class="bg-canvas" aria-hidden="true"></canvas>
+
+  <!-- Toast notification container -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- AUTH SCREEN -->
+  <div id="auth-screen" class="auth-screen hidden">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <img src="/icon.svg" alt="Birthday Club" class="auth-logo" />
+        <h1 id="auth-team-name">Birthday Club</h1>
+        <p class="auth-subtitle">Monthly celebrations, wishes, jokes, party polls &amp; shared fund</p>
+      </div>
+
+      <div class="auth-tabs" role="tablist">
+        <button class="auth-tab active" data-mode="member" type="button">👥 Team Member</button>
+        <button class="auth-tab" data-mode="admin" type="button">🔐 Admin</button>
+      </div>
+
+      <form id="login-form" class="auth-form">
+        <div class="form-group" id="login-name-group">
+          <label for="login-name">Your Name</label>
+          <input id="login-name" type="text" placeholder="e.g. Ananya, Rahul..." autocomplete="name" required />
+        </div>
+        <div class="form-group">
+          <label for="login-passcode" id="login-passcode-label">Shared Team Passcode</label>
+          <input id="login-passcode" type="password" placeholder="Enter passcode" autocomplete="current-password" required />
+        </div>
+        <button type="submit" class="btn btn-primary btn-full" id="login-submit-btn">Join the Celebration 🎉</button>
+        <p class="auth-hint" id="login-hint">
+          Ask your team admin if you need the Team Passcode or Admin PIN.
+        </p>
+      </form>
+    </div>
+  </div>
+
+  <!-- MAIN APP SHELL -->
+  <div id="app-shell" class="app-shell hidden">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand-row">
+          <img src="/icon.svg" alt="Logo" class="brand-icon" />
+          <div>
+            <h1 id="header-team-name" class="brand-title">Birthday Club</h1>
+            <span id="header-user-badge" class="user-badge"></span>
+          </div>
+        </div>
+
+        <nav class="desktop-nav" aria-label="Main Navigation">
+          <button class="nav-btn active" data-tab="celebrate">🎉 Celebrate</button>
+          <button class="nav-btn" data-tab="planner">🗳️ Party Planner</button>
+          <button class="nav-btn" data-tab="fund">💰 Fund</button>
+          <button class="nav-btn" data-tab="directory">👥 Team</button>
+          <button class="nav-btn admin-only hidden" data-tab="admin">
+            ⚙️ Admin <span id="nav-pending-badge" class="pill-badge hidden">0</span>
+          </button>
+        </nav>
+
+        <div class="topbar-actions">
+          <button id="toggle-bg-btn" class="btn btn-ghost btn-sm" title="Toggle Interactive Background">✨ FX</button>
+          <button id="install-pwa-btn" class="btn btn-ghost btn-sm hidden" title="Install as App">📲 Install App</button>
+          <button id="switch-admin-btn" class="btn btn-ghost btn-sm hidden" title="Switch to Admin">🔐 Admin</button>
+          <button id="logout-btn" class="btn btn-ghost btn-sm" title="Sign Out">Sign Out</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <!-- NEXT-MONTH UPCOMING REMINDER BANNER (Always visible at top) -->
+      <section id="next-month-banner" class="reminder-banner hidden">
+        <div class="reminder-icon">🔔</div>
+        <div class="reminder-body">
+          <div class="reminder-title" id="reminder-title">Coming up next month</div>
+          <div class="reminder-names" id="reminder-names"></div>
+        </div>
+        <button id="jump-next-month-btn" class="btn btn-sm btn-light">Preview Month →</button>
+      </section>
+
+      <!-- ================= TAB 1: CELEBRATE ================= -->
+      <section id="tab-celebrate" class="tab-panel active">
+        <!-- Month Selector Strip -->
+        <div class="card month-selector-card">
+          <div class="month-selector-header">
+            <div>
+              <h2 class="section-title">Monthly Birthday Calendar</h2>
+              <p class="muted-sm">Month-based reminders so the whole team celebrates together</p>
+            </div>
+            <div class="quick-month-controls">
+              <button id="btn-this-month" class="btn btn-sm btn-soft">This Month</button>
+              <button id="btn-next-month" class="btn btn-sm btn-soft">Next Month</button>
+              <select id="year-select" class="select-sm" aria-label="Select Year"></select>
+            </div>
+          </div>
+          <div id="month-pills" class="month-pills" role="tablist"></div>
+        </div>
+
+        <!-- Birthday Spotlight + Joke Grid -->
+        <div class="celebrate-grid">
+          <!-- Spotlight Card -->
+          <div class="card spotlight-card">
+            <div class="spotlight-header">
+              <div>
+                <span class="eyebrow" id="spotlight-eyebrow">MONTHLY SPOTLIGHT</span>
+                <h2 id="spotlight-title" class="spotlight-title">December Birthdays 🎂</h2>
+              </div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button id="spotlight-add-member-btn" class="btn btn-sm btn-light admin-only hidden" title="Add someone to this month">+ Add Person</button>
+                <button id="confetti-btn" class="btn btn-sm btn-light" title="Celebrate!">🎊 Celebrate</button>
+              </div>
+            </div>
+
+            <div id="birthday-stars-list" class="stars-grid"></div>
+
+            <!-- Month-wide Emoji Reactions -->
+            <div class="reaction-strip">
+              <span class="reaction-label">Send team cheer:</span>
+              <div id="month-emoji-bar" class="emoji-bar"></div>
+            </div>
+          </div>
+
+          <!-- Monthly Joke Card (shown when birthdays fall in selected month) -->
+          <div id="joke-card" class="card joke-card">
+            <div class="joke-header">
+              <span class="eyebrow">😂 BIRTHDAY JOKE OF THE MONTH</span>
+              <button id="next-joke-btn" class="btn btn-xs btn-soft">Next Joke 🎲</button>
+            </div>
+            <blockquote id="joke-text" class="joke-text"></blockquote>
+            <div class="joke-footer">
+              <span id="joke-author" class="muted-sm"></span>
+              <button id="open-add-joke-btn" class="btn btn-xs btn-ghost">+ Add Team Joke</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Wishes & Comments Wall -->
+        <div class="card wish-wall-card">
+          <div class="card-header-row">
+            <div>
+              <h3 class="section-title">💌 Birthday Wishes &amp; Comments</h3>
+              <p class="muted-sm">Drop a warm note and react with emojis for this month's stars!</p>
+            </div>
+            <span id="wish-count-badge" class="pill-soft">0 wishes</span>
+          </div>
+
+          <form id="wish-form" class="wish-form">
+            <div class="wish-form-row">
+              <select id="wish-target-select" class="input-field wish-target">
+                <option value="">🎉 Everyone celebrating this month</option>
+              </select>
+              <div class="quick-emoji-inserts" id="wish-emoji-inserts">
+                <button type="button" class="emoji-insert-btn" data-emoji="🎉">🎉</button>
+                <button type="button" class="emoji-insert-btn" data-emoji="🎂">🎂</button>
+                <button type="button" class="emoji-insert-btn" data-emoji="🥳">🥳</button>
+                <button type="button" class="emoji-insert-btn" data-emoji="❤️">❤️</button>
+                <button type="button" class="emoji-insert-btn" data-emoji="🍰">🍰</button>
+                <button type="button" class="emoji-insert-btn" data-emoji="✨">✨</button>
+              </div>
+            </div>
+            <div class="wish-input-row">
+              <textarea id="wish-message" rows="2" class="input-field" placeholder="Write a birthday wish, inside joke, or celebration idea..." required></textarea>
+              <button type="submit" class="btn btn-primary">Post Wish 🚀</button>
+            </div>
+          </form>
+
+          <div id="wishes-list" class="wishes-list"></div>
+        </div>
+      </section>
+
+      <!-- ================= TAB 2: PARTY PLANNER ================= -->
+      <section id="tab-planner" class="tab-panel">
+        <div class="card">
+          <div class="card-header-row">
+            <div>
+              <h2 class="section-title">🗳️ <span id="planner-month-label">Monthly</span> Party Planner</h2>
+              <p class="muted-sm">Vote on the celebration date, cake flavor, and venue — or suggest a new option!</p>
+            </div>
+            <button id="open-new-poll-btn" class="btn btn-sm btn-primary admin-only hidden">+ New Poll</button>
+          </div>
+          <div id="polls-grid" class="polls-grid"></div>
+        </div>
+      </section>
+
+      <!-- ================= TAB 3: BIRTHDAY FUND ================= -->
+      <section id="tab-fund" class="tab-panel">
+        <!-- Balance Hero Cards -->
+        <div class="fund-summary-grid">
+          <div class="card stat-card stat-balance">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+              <span class="stat-label">Current Fund Balance (<span id="fund-year-label"></span>)</span>
+              <button type="button" class="btn btn-xs btn-light admin-only hidden" data-edit-fund="balance">✏️ Edit</button>
+            </div>
+            <div class="stat-value" id="fund-balance-val">₹0</div>
+            <span class="stat-sub" id="fund-pending-note">All users can view • Only Admins can edit</span>
+          </div>
+          <div class="card stat-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+              <span class="stat-label">Total Added / Contributed</span>
+              <button type="button" class="btn btn-xs btn-soft admin-only hidden" data-edit-fund="total_added">✏️ Edit</button>
+            </div>
+            <div class="stat-value text-green" id="fund-added-val">₹0</div>
+            <span class="stat-sub" id="fund-added-sub">Auto-carries forward each year</span>
+          </div>
+          <div class="card stat-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+              <span class="stat-label">Total Spent This Year</span>
+              <button type="button" class="btn btn-xs btn-soft admin-only hidden" data-edit-fund="total_expenses">✏️ Edit</button>
+            </div>
+            <div class="stat-value text-rose" id="fund-spent-val">₹0</div>
+            <span class="stat-sub">Across monthly team celebrations</span>
+          </div>
+        </div>
+
+        <!-- Contribute CTA Banner -->
+        <div class="card contribute-banner">
+          <div>
+            <h3>💖 Want to pitch in for team celebrations?</h3>
+            <p class="muted-sm">Contribute instantly via UPI QR / GPay / PhonePe / Paytm or Razorpay Checkout.</p>
+          </div>
+          <button id="open-contribute-btn" class="btn btn-primary">💳 Contribute via UPI / Razorpay</button>
+        </div>
+
+        <!-- Monthly Expense Breakdown -->
+        <div class="card">
+          <div class="card-header-row">
+            <div>
+              <h3 class="section-title">📊 Monthly Spending Breakdown</h3>
+              <p class="muted-sm">How much the team spent each month</p>
+            </div>
+          </div>
+          <div id="monthly-expenses-grid" class="monthly-expenses-grid"></div>
+        </div>
+
+        <!-- Fund Ledger -->
+        <div class="card">
+          <div class="card-header-row">
+            <div>
+              <h3 class="section-title" id="ledger-section-title">🍰 Monthly Celebration Expenses</h3>
+              <p class="muted-sm" id="ledger-section-sub">How the birthday fund has been spent on team celebrations</p>
+            </div>
+          </div>
+          <div id="transactions-list" class="transactions-list"></div>
+        </div>
+      </section>
+
+      <!-- ================= TAB 4: TEAM DIRECTORY ================= -->
+      <section id="tab-directory" class="tab-panel">
+        <div class="card">
+          <div class="card-header-row">
+            <div>
+              <h2 class="section-title">👥 Team Birthday Directory</h2>
+              <p class="muted-sm">Everyone's birth month at a glance</p>
+            </div>
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+              <input id="directory-search" type="search" class="input-field search-input" placeholder="Search teammate or dept..." />
+              <button id="directory-add-member-btn" class="btn btn-sm btn-primary admin-only hidden">+ Add Person</button>
+            </div>
+          </div>
+          <div id="directory-grid" class="directory-grid"></div>
+        </div>
+      </section>
+
+      <!-- ================= TAB 5: ADMIN PANEL ================= -->
+      <section id="tab-admin" class="tab-panel">
+        <div class="admin-grid">
+          <!-- Pending UPI Contributions -->
+          <div class="card admin-full">
+            <div class="card-header-row">
+              <div>
+                <h3 class="section-title">⏳ Pending Contributions (UPI &amp; Razorpay)</h3>
+                <p class="muted-sm">Verify UPI or Razorpay receipts and approve to automatically add to the total fund balance</p>
+              </div>
+              <span id="admin-pending-count" class="pill-soft">0 pending</span>
+            </div>
+            <div id="admin-pending-list" class="pending-list"></div>
+          </div>
+
+          <!-- Recent Payments Overview (Last 20 — Admin Only) -->
+          <div class="card admin-full">
+            <div class="card-header-row">
+              <div>
+                <h3 class="section-title">💳 Recent Payments Overview (Last 20 — Admin Only)</h3>
+                <p class="muted-sm">Private admin overview of recent contributors (not shown to team members)</p>
+              </div>
+              <span id="admin-recent-pay-count" class="pill-soft">0 payments</span>
+            </div>
+            <div id="admin-recent-payments-list" class="pending-list"></div>
+          </div>
+
+          <!-- Record Monthly Expense -->
+          <div class="card">
+            <h3 class="section-title">🍰 Record Monthly Expense</h3>
+            <p class="muted-sm">Deducts from the yearly fund balance automatically</p>
+            <form id="admin-expense-form" class="stacked-form">
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label for="exp-month">Month</label>
+                  <select id="exp-month" class="input-field" required></select>
+                </div>
+                <div class="form-group">
+                  <label for="exp-amount">Amount Spent</label>
+                  <input id="exp-amount" type="number" step="0.01" min="1" class="input-field" placeholder="e.g. 1500" required />
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="exp-desc">What was it spent on?</label>
+                <input id="exp-desc" type="text" class="input-field" placeholder="e.g. Chocolate truffle cake & samosas" required />
+              </div>
+              <button type="submit" class="btn btn-primary">Record Expense &amp; Update Balance</button>
+            </form>
+          </div>
+
+          <!-- Update Total Fund Balance -->
+          <div class="card">
+            <h3 class="section-title">💰 Update Fund Balance</h3>
+            <p class="muted-sm">Add yearly budget or set the exact balance directly</p>
+            <form id="admin-balance-form" class="stacked-form">
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label for="bal-mode">Action</label>
+                  <select id="bal-mode" class="input-field">
+                    <option value="add">➕ Add to Balance</option>
+                    <option value="set">🎯 Set Exact Balance</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="bal-amount">Amount</label>
+                  <input id="bal-amount" type="number" step="0.01" min="0" class="input-field" placeholder="e.g. 12000" required />
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="bal-desc">Note / Reason</label>
+                <input id="bal-desc" type="text" class="input-field" placeholder="e.g. Annual team celebration budget" />
+              </div>
+              <button type="submit" class="btn btn-primary">Update Balance</button>
+            </form>
+          </div>
+
+          <!-- Manage Team Members -->
+          <div class="card admin-full">
+            <h3 class="section-title">🎂 Manage Team Members</h3>
+            <p class="muted-sm">Add teammates with just their birth month (no specific day required!)</p>
+            <form id="admin-member-form" class="member-form">
+              <input type="hidden" id="mem-id" />
+              <input id="mem-name" type="text" class="input-field" placeholder="Full Name" required />
+              <select id="mem-month" class="input-field" required></select>
+              <input id="mem-dept" type="text" class="input-field" placeholder="Team / Dept (optional)" />
+              <input id="mem-emoji" type="text" class="input-field emoji-input" placeholder="🎂" value="🎂" maxlength="4" />
+              <input id="mem-color" type="color" class="color-input" value="#ff5c77" title="Avatar Color" />
+              <button type="submit" class="btn btn-primary" id="mem-submit-btn">Add Member</button>
+              <button type="button" class="btn btn-ghost hidden" id="mem-cancel-btn">Cancel</button>
+            </form>
+            <div id="admin-members-table" class="admin-members-list"></div>
+          </div>
+
+          <!-- Payment & App Settings -->
+          <div class="card admin-full">
+            <h3 class="section-title">⚙️ Payment, UPI, Razorpay &amp; Security Settings</h3>
+            <form id="admin-settings-form" class="settings-grid">
+              <div class="form-group">
+                <label for="set-team-name">Team / App Name</label>
+                <input id="set-team-name" type="text" class="input-field" />
+              </div>
+              <div class="form-group">
+                <label for="set-currency">Currency Symbol</label>
+                <input id="set-currency" type="text" class="input-field" maxlength="4" />
+              </div>
+              <div class="form-group">
+                <label for="set-upi-id">UPI ID (VPA)</label>
+                <input id="set-upi-id" type="text" class="input-field" placeholder="yourname@okaxis" />
+              </div>
+              <div class="form-group">
+                <label for="set-upi-name">UPI Payee Name</label>
+                <input id="set-upi-name" type="text" class="input-field" placeholder="Team Birthday Fund" />
+              </div>
+              <div class="form-group">
+                <label for="set-rzp-link">Razorpay Payment Link URL</label>
+                <input id="set-rzp-link" type="url" class="input-field" placeholder="https://rzp.io/rzp/..." />
+              </div>
+              <div class="form-group">
+                <label for="set-rzp-key">Razorpay Key ID (optional, for embedded checkout)</label>
+                <input id="set-rzp-key" type="text" class="input-field" placeholder="rzp_test_... or rzp_live_..." />
+              </div>
+              <div class="form-group">
+                <label for="set-rzp-secret">Razorpay Key Secret (leave blank to keep)</label>
+                <input id="set-rzp-secret" type="password" class="input-field" placeholder="••••••••" />
+              </div>
+              <div class="form-group">
+                <label for="set-team-pass">New Team Passcode (optional)</label>
+                <input id="set-team-pass" type="password" class="input-field" placeholder="Leave blank to keep current" />
+              </div>
+              <div class="form-group">
+                <label for="set-admin-pin">New Admin PIN (optional)</label>
+                <input id="set-admin-pin" type="password" class="input-field" placeholder="Leave blank to keep current" />
+              </div>
+              <div class="settings-actions">
+                <button type="submit" class="btn btn-primary">Save Settings</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- MOBILE BOTTOM NAVIGATION -->
+    <nav class="mobile-nav" aria-label="Mobile Navigation">
+      <button class="mobile-nav-btn active" data-tab="celebrate">
+        <span class="m-icon">🎉</span><span>Celebrate</span>
+      </button>
+      <button class="mobile-nav-btn" data-tab="planner">
+        <span class="m-icon">🗳️</span><span>Planner</span>
+      </button>
+      <button class="mobile-nav-btn" data-tab="fund">
+        <span class="m-icon">💰</span><span>Fund</span>
+      </button>
+      <button class="mobile-nav-btn" data-tab="directory">
+        <span class="m-icon">👥</span><span>Team</span>
+      </button>
+      <button class="mobile-nav-btn admin-only hidden" data-tab="admin">
+        <span class="m-icon">⚙️</span><span>Admin</span>
+        <span id="mobile-pending-badge" class="mobile-dot hidden"></span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- MODAL: CONTRIBUTE VIA UPI / RAZORPAY -->
+  <div id="contribute-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>💳 Contribute to Birthday Fund</h3>
+        <button class="modal-close" data-close-modal="contribute-modal" aria-label="Close">&times;</button>
+      </div>
+
+      <div class="pay-tabs">
+        <button class="pay-tab active" data-pay-tab="upi" type="button">📱 UPI QR / Deep Link</button>
+        <button class="pay-tab" data-pay-tab="razorpay" type="button">⚡ Razorpay</button>
+      </div>
+
+      <div class="form-group">
+        <label for="pay-amount">Contribution Amount</label>
+        <div class="amount-presets">
+          <button type="button" class="preset-btn" data-amt="100">₹100</button>
+          <button type="button" class="preset-btn" data-amt="250">₹250</button>
+          <button type="button" class="preset-btn" data-amt="500">₹500</button>
+          <button type="button" class="preset-btn" data-amt="1000">₹1000</button>
+        </div>
+        <input id="pay-amount" type="number" min="1" step="1" value="500" class="input-field" />
+      </div>
+
+      <div class="form-row-2">
+        <div class="form-group">
+          <label for="pay-name">Your Name</label>
+          <input id="pay-name" type="text" class="input-field" />
+        </div>
+        <div class="form-group">
+          <label for="pay-note">Message / Note</label>
+          <input id="pay-note" type="text" class="input-field" placeholder="For monthly cakes!" value="Birthday Fund Contribution" />
+        </div>
+      </div>
+
+      <label class="checkbox-row">
+        <input id="pay-anon" type="checkbox" />
+        <span>Show as Anonymous on the fund ledger</span>
+      </label>
+
+      <!-- UPI Panel -->
+      <div id="pay-panel-upi" class="pay-panel active">
+        <div class="upi-box">
+          <div id="upi-qr-container" class="upi-qr"></div>
+          <div class="upi-details">
+            <div class="upi-id-row">
+              <strong id="upi-id-display">teamfund@upi</strong>
+              <button type="button" id="copy-upi-btn" class="btn btn-xs btn-soft">Copy UPI ID</button>
+            </div>
+            <p class="muted-sm">Scan with GPay, PhonePe, Paytm, or BHIM — or tap below on mobile:</p>
+            <a id="upi-deep-link" href="#" class="btn btn-soft btn-full">📲 Open in UPI App</a>
+          </div>
+        </div>
+        <div class="form-group" style="margin-top: 12px;">
+          <label for="upi-ref">UTR / Transaction Reference (optional)</label>
+          <input id="upi-ref" type="text" class="input-field" placeholder="e.g. 436192837461" />
+        </div>
+        <button type="button" id="submit-upi-btn" class="btn btn-primary btn-full">✅ I've Paid — Submit for Admin Approval</button>
+      </div>
+
+      <!-- Razorpay Panel -->
+      <div id="pay-panel-razorpay" class="pay-panel hidden">
+        <div id="rzp-mode-banner" class="info-banner"></div>
+        <a id="rzp-payment-link-btn" href="https://rzp.io/rzp/HiDVZ6Ln" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-full">⚡ Pay Now on Razorpay ↗</a>
+        <div id="rzp-link-confirm-box" style="margin-top: 12px;">
+          <div class="form-group">
+            <label for="rzp-ref">Razorpay Payment ID / Reference (optional)</label>
+            <input id="rzp-ref" type="text" class="input-field" placeholder="e.g. pay_Q1abcXYZ123" />
+          </div>
+          <button type="button" id="submit-rzp-link-btn" class="btn btn-soft btn-full">✅ I've Paid on Razorpay — Submit for Admin Approval</button>
+        </div>
+        <button type="button" id="pay-razorpay-btn" class="btn btn-primary btn-full hidden" style="margin-top: 10px;">⚡ Pay via Embedded Razorpay Checkout</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD CUSTOM JOKE -->
+  <div id="joke-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h3>😂 Add a Monthly Birthday Joke</h3>
+        <button class="modal-close" data-close-modal="joke-modal" aria-label="Close">&times;</button>
+      </div>
+      <form id="add-joke-form" class="stacked-form">
+        <div class="form-group">
+          <label for="new-joke-text">Joke for <span id="new-joke-month-label">this month</span></label>
+          <textarea id="new-joke-text" rows="3" class="input-field" placeholder="Write a fun team-friendly birthday joke..." required></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">Add Joke 🎉</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: NEW POLL (ADMIN) -->
+  <div id="poll-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h3>🗳️ Create Party Planner Poll</h3>
+        <button class="modal-close" data-close-modal="poll-modal" aria-label="Close">&times;</button>
+      </div>
+      <form id="new-poll-form" class="stacked-form">
+        <div class="form-group">
+          <label for="new-poll-title">Poll Question</label>
+          <input id="new-poll-title" type="text" class="input-field" placeholder="e.g. Theme for this month's party?" required />
+        </div>
+        <div class="form-group">
+          <label for="new-poll-options">Options (one per line)</label>
+          <textarea id="new-poll-options" rows="4" class="input-field" placeholder="Pizza & Cake&#10;Ice Cream Social&#10;Trivia & Snacks" required></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">Create Poll</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: QUICK ADD BIRTHDAY PERSON (ADMIN) -->
+  <div id="add-member-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h3>🎂 Add Birthday Person(s)</h3>
+        <button class="modal-close" data-close-modal="add-member-modal" aria-label="Close">&times;</button>
+      </div>
+      <form id="quick-add-member-form" class="stacked-form">
+        <div class="form-group">
+          <label for="qmem-month">Birth Month</label>
+          <select id="qmem-month" class="input-field" required></select>
+        </div>
+        <div class="form-group">
+          <label for="qmem-names">Name(s) — add one name, or multiple (one per line)</label>
+          <textarea id="qmem-names" rows="3" class="input-field" placeholder="e.g.&#10;Riya Verma&#10;Amit Kumar" required></textarea>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="qmem-dept">Team / Dept (optional)</label>
+            <input id="qmem-dept" type="text" class="input-field" placeholder="e.g. Engineering" />
+          </div>
+          <div class="form-group">
+            <label for="qmem-emoji">Avatar Emoji</label>
+            <input id="qmem-emoji" type="text" class="input-field" value="🎂" maxlength="4" />
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">Save &amp; Show to Team 🎉</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: ADMIN EDIT FUND METRIC -->
+  <div id="edit-fund-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h3 id="edit-fund-title">✏️ Edit Fund Figure</h3>
+        <button class="modal-close" data-close-modal="edit-fund-modal" aria-label="Close">&times;</button>
+      </div>
+      <form id="edit-fund-form" class="stacked-form">
+        <input type="hidden" id="edit-fund-field" />
+        <div class="form-group">
+          <label for="edit-fund-value" id="edit-fund-label">New Amount</label>
+          <input id="edit-fund-value" type="number" step="0.01" class="input-field" required />
+        </div>
+        <div class="form-group">
+          <label for="edit-fund-note">Reason / Note (optional)</label>
+          <input id="edit-fund-note" type="text" class="input-field" placeholder="e.g. Manual admin correction" />
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">Save Changes 💰</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Confetti Canvas -->
+  <canvas id="confetti-canvas" class="confetti-canvas"></canvas>
+
+  <script src="/qr.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
