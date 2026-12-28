@@ -612,7 +612,7 @@
     const idx = state.jokeIndex % jokes.length;
     const j = jokes[idx];
     $("#joke-text").textContent = `“${j.text}”`;
-    $("#joke-author").textContent = `— ${j.author_name || "Birthday Bot"} (${idx + 1}/${jokes.length})`;
+    $("#joke-author").textContent = `— ${j.author_name || "Birthday Bot"}`;
   }
 
   $("#next-joke-btn").addEventListener("click", () => {
