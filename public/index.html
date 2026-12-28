@@ -232,9 +232,12 @@
         <div class="card contribute-banner">
           <div>
             <h3>💖 Want to pitch in for team celebrations?</h3>
-            <p class="muted-sm">Contribute instantly via UPI QR / GPay / PhonePe / Paytm or Razorpay Checkout.</p>
+            <p class="muted-sm">Contribute instantly via Razorpay (<a href="https://rzp.io/rzp/HiDVZ6Ln" target="_blank" rel="noopener noreferrer">rzp.io/rzp/HiDVZ6Ln</a>) or UPI.</p>
           </div>
-          <button id="open-contribute-btn" class="btn btn-primary">💳 Contribute via UPI / Razorpay</button>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <a href="https://rzp.io/rzp/HiDVZ6Ln" target="_blank" rel="noopener noreferrer" class="btn btn-primary">⚡ Pay via Razorpay ↗</a>
+            <button id="open-contribute-btn" class="btn btn-soft">💳 Contribute / Submit Receipt</button>
+          </div>
         </div>
 
         <!-- Monthly Expense Breakdown -->
@@ -449,8 +452,8 @@
       </div>
 
       <div class="pay-tabs">
-        <button class="pay-tab active" data-pay-tab="upi" type="button">📱 UPI QR / Deep Link</button>
-        <button class="pay-tab" data-pay-tab="razorpay" type="button">⚡ Razorpay</button>
+        <button class="pay-tab active" data-pay-tab="razorpay" type="button">⚡ Razorpay</button>
+        <button class="pay-tab" data-pay-tab="upi" type="button">📱 UPI QR / Deep Link</button>
       </div>
 
       <div class="form-group">
@@ -481,7 +484,7 @@
       </label>
 
       <!-- UPI Panel -->
-      <div id="pay-panel-upi" class="pay-panel active">
+      <div id="pay-panel-upi" class="pay-panel hidden">
         <div class="upi-box">
           <div id="upi-qr-container" class="upi-qr"></div>
           <div class="upi-details">
@@ -500,8 +503,8 @@
         <button type="button" id="submit-upi-btn" class="btn btn-primary btn-full">✅ I've Paid — Submit for Admin Approval</button>
       </div>
 
-      <!-- Razorpay Panel -->
-      <div id="pay-panel-razorpay" class="pay-panel hidden">
+      <!-- Razorpay Panel (Default Active) -->
+      <div id="pay-panel-razorpay" class="pay-panel active">
         <div id="rzp-mode-banner" class="info-banner"></div>
         <a id="rzp-payment-link-btn" href="https://rzp.io/rzp/HiDVZ6Ln" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-full">⚡ Pay Now on Razorpay ↗</a>
         <div id="rzp-link-confirm-box" style="margin-top: 12px;">
