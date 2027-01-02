@@ -7,6 +7,7 @@ import mimetypes
 import os
 import re
 import secrets
+import signal
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -134,6 +135,10 @@ class BirthdayAppHandler(BaseHTTPRequestHandler):
         path = parsed.path
         qs = urllib.parse.parse_qs(parsed.query)
 
+        if path in ("/healthz", "/api/health"):
+            self.send_json({"status": "ok", "storage": db.storage_label()})
+            return
+
         if not path.startswith("/api/"):
             self.serve_static(path)
             return
@@ -150,7 +155,7 @@ class BirthdayAppHandler(BaseHTTPRequestHandler):
                     "display_name": session["display_name"] if session else "",
                     "team_name": team_name,
                     "currency_symbol": currency,
-                    "storage": "neon-postgres" if db.is_postgres() else "sqlite",
+                    "storage": db.storage_label(),
                 })
                 return
 
@@ -486,7 +491,9 @@ class BirthdayAppHandler(BaseHTTPRequestHandler):
                     (token, mode, display_name[:60], now_iso()),
                 )
                 conn.commit()
-                cookie_val = f"bday_session={token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000"
+                is_https = (self.headers.get("X-Forwarded-Proto", "").lower() == "https")
+                secure_flag = "; Secure" if is_https else ""
+                cookie_val = f"bday_session={token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000{secure_flag}"
                 self.send_json(
                     {"ok": True, "role": mode, "display_name": display_name[:60], "token": token},
                     extra_headers=[("Set-Cookie", cookie_val)],
@@ -1107,7 +1114,13 @@ class BirthdayAppHandler(BaseHTTPRequestHandler):
 def main():
     db.init_db()
     server = ThreadingHTTPServer((HOST, PORT), BirthdayAppHandler)
-    print(f"🎉 Birthday Club running at http://localhost:{PORT}")
+
+    def _handle_sigterm(signum, frame):
+        print("\nReceived SIGTERM, shutting down gracefully...")
+        raise KeyboardInterrupt()
+
+    signal.signal(signal.SIGTERM, _handle_sigterm)
+    print(f"🎉 Birthday Club running at http://{HOST}:{PORT} (storage: {db.storage_label()})")
     try:
         server.serve_forever()
     except KeyboardInterrupt:

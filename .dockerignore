@@ -1,0 +1,11 @@
+.git/
+.vercel/
+.env
+.env.*
+*.db
+*.sqlite*
+__pycache__/
+*.pyc
+.DS_Store
+README.md
+ARCHITECTURE.md

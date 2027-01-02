@@ -77,3 +77,23 @@ python3 app.py
 ```
 
 Open **http://localhost:8080** in your browser.
+
+---
+
+## 🌍 Deploy Anywhere
+
+**Birthday Club** is completely platform-agnostic — it runs on any container host, PaaS, serverless platform, or VPS using `PORT` (default `8080`), `/healthz` health checks, and either **PostgreSQL** (`DATABASE_URL`) or **SQLite** (`SQLITE_PATH`). See [`.env.example`](.env.example) for all supported environment variables.
+
+- **Docker / Docker Compose (VPS, Coolify, Dokku, AWS ECS/App Runner)**:
+  ```bash
+  docker compose up -d --build
+  ```
+  Persists SQLite automatically in a Docker volume (`/data/birthday_club.db`), or set `DATABASE_URL` to connect any Postgres database.
+- **Render**: Connect this repo using [`render.yaml`](render.yaml) (auto-configures `python3 app.py` and `/healthz`).
+- **Railway / Heroku**: Connect this repo — detected automatically via [`Procfile`](Procfile) (`web: python3 app.py`) and [`requirements.txt`](requirements.txt).
+- **Google Cloud Run**:
+  ```bash
+  gcloud run deploy birthday-club --source . --port 8080 --allow-unauthenticated
+  ```
+- **Fly.io**: `fly launch` detects [`Dockerfile`](Dockerfile) automatically; attach a volume at `/data` or set `DATABASE_URL`.
+- **Vercel**: Uses [`vercel.json`](vercel.json) + `api/index.py` + `public/` with Neon Postgres (`DATABASE_URL`).

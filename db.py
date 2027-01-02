@@ -4,10 +4,19 @@ import secrets
 import sqlite3
 from datetime import datetime
 
-if os.environ.get("VERCEL"):
-    DB_PATH = "/tmp/birthday_club.db"
-else:
-    DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "birthday_club.db")
+def _resolve_db_path() -> str:
+    custom = os.environ.get("SQLITE_PATH", "").strip()
+    if custom:
+        parent = os.path.dirname(os.path.abspath(custom))
+        if parent:
+            os.makedirs(parent, exist_ok=True)
+        return custom
+    if os.environ.get("VERCEL") or os.environ.get("AWS_LAMBDA_FUNCTION_NAME"):
+        return "/tmp/birthday_club.db"
+    return os.path.join(os.path.dirname(os.path.abspath(__file__)), "birthday_club.db")
+
+
+DB_PATH = _resolve_db_path()
 
 _PG_INITIALIZED = False
 
@@ -51,11 +60,22 @@ DEFAULT_POLL_TEMPLATES = [
 
 
 def get_database_url() -> str:
-    return (os.environ.get("DATABASE_URL") or os.environ.get("POSTGRES_URL") or "").strip()
+    url = (os.environ.get("DATABASE_URL") or os.environ.get("POSTGRES_URL") or "").strip()
+    # Normalize legacy postgres:// scheme (used by Heroku/Render/Dokku) to postgresql://
+    if url.startswith("postgres://"):
+        url = "postgresql://" + url[len("postgres://"):]
+    return url
 
 
 def is_postgres() -> bool:
     return bool(get_database_url())
+
+
+def storage_label() -> str:
+    url = get_database_url()
+    if not url:
+        return "sqlite"
+    return "neon-postgres" if "neon.tech" in url else "postgres"
 
 
 def hash_secret(secret: str, salt: str = None) -> str:
